@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>數學尋寶大冒險</title>
+<style>
+  :root{
+    --bg:#f7f3e9;
+    --card:#ffffff;
+    --accent:#f6a22a; /* 橙 */
+    --accent-2:#4bb6a6; /* 綠 */
+    --text:#2b2b2b;
+    --good:#2ecc71;
+    --bad:#e74c3c;
+    --shadow: 0 6px 18px rgba(43,43,43,0.12);
+    --kid-font: "Segoe UI", "Noto Sans", system-ui, -apple-system, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  body{
+    font-family: var(--kid-font);
+    margin:0;
+    background: linear-gradient(180deg,#e9f7f4 0%, var(--bg) 100%);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+
+  .game-wrap{
+    width:100%;
+    max-width:1100px;
+    background: linear-gradient(180deg, #fff 0%, #fffcf6 100%);
+    border-radius:18px;
+    padding:18px;
+    box-shadow: var(--shadow);
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:18px;
+  }
+
+  /* 左側面板：地圖/資訊 */
+  .sidebar{
+    background: linear-gradient(180deg,#fffbe6 0%, #fff 100%);
+    border-radius:12px;
+    padding:16px;
+    box-shadow: 0 6px 14px rgba(75,182,166,0.08);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .title{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .logo{
+    width:64px;height:64px;border-radius:12px;
+    background: linear-gradient(135deg,var(--accent),#ffde6a);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#fff;font-size:20px;box-shadow:0 6px 12px rgba(0,0,0,0.08);
+  }
+  .title h1{margin:0;font-size:20px;line-height:1;}
+  .subtitle{font-size:13px;color:#6b6b6b;margin-top:4px}
+
+  .map{
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"></svg>') no-repeat center/cover;
+    border-radius:10px;padding:12px; min-height:180px;
+    display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+    border: 2px dashed rgba(75,182,166,0.12);
+  }
+  .map .spot{
+    width:86%;background:linear-gradient(180deg,#fff 0%, #fffcf6 100%);
+    border-radius:10px;padding:8px;text-align:center;font-weight:700;color:#4b4b4b;
+    box-shadow: 0 6px 10px rgba(0,0,0,0.06);
+  }
+  .info{
+    display:flex;flex-direction:column;gap:6px;font-size:14px;
+  }
+  .info div{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.6);padding:8px;border-radius:8px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    background:var(--accent); color:#fff; border:none;padding:10px 12px;border-radius:10px;
+    font-weight:700; cursor:pointer; box-shadow:0 6px 12px rgba(246,162,42,0.14);
+  }
+  .btn.secondary{background:var(--accent-2)}
+  .btn.ghost{background:transparent;color:var(--accent);border:2px solid rgba(246,162,42,0.12)}
+  .btn:active{transform:translateY(1px)}
+  .small{font-size:13px;padding:8px 10px;border-radius:8px}
+
+  /* 右側：遊戲區 */
+  .play-area{
+    display:flex;flex-direction:column;gap:12px;padding:12px;
+  }
+  .hud{
+    display:flex;gap:12px;align-items:center;justify-content:space-between;
+  }
+  .panel{
+    background:var(--card);padding:12px;border-radius:12px;box-shadow:var(--shadow);flex:1;
+  }
+  .timer{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-width:120px;text-align:center;
+  }
+  .time-value{font-size:28px;font-weight:900;color:#ff6b6b}
+  .score{font-size:18px;font-weight:800;color:var(--accent-2)}
+  .round{font-size:14px;color:#6b6b6b}
+
+  .question-area{
+    display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;
+    padding:22px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#fdf9f5);
+    min-height:260px;
+  }
+  .question{
+    font-size:36px;font-weight:900;color:#2b2b2b;
+    background: linear-gradient(90deg,#ffd66b,#ffb15c);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .choices{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:100%;
+  }
+  .choice{
+    background: linear-gradient(180deg,#fff 0%, #fffbf6 100%);
+    border-radius:10px;padding:14px;text-align:center;font-weight:800;font-size:20px;
+    box-shadow: 0 8px 18px rgba(43,43,43,0.06);cursor:pointer;user-select:none;
+    border:3px solid rgba(75,182,166,0.05);
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .choice:active{transform:translateY(2px)}
+  .choice.correct{border-color:rgba(46,204,113,0.25);box-shadow:0 10px 20px rgba(46,204,113,0.08)}
+  .choice.wrong{border-color:rgba(231,76,60,0.18);box-shadow:0 10px 20px rgba(231,76,60,0.06);opacity:0.95}
+
+  .feedback{
+    height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;
+  }
+  .feedback.good{color:var(--good)}
+  .feedback.bad{color:var(--bad)}
+
+  .footer{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:6px;
+  }
+
+  /* 小裝飾 */
+  .treasure{
+    display:flex;align-items:center;gap:8px;font-weight:800;color:#8b5a2b;
+  }
+  .badge{
+    background:linear-gradient(90deg,#ffd66b,#ffb15c);padding:6px 10px;border-radius:999px;font-weight:900;color:#5a3a09;
+  }
+
+  /* 結果 modal */
+  .modal{
+    position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(22,22,22,0.35);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:60;
+  }
+  .modal.show{display:flex}
+  .modal-card{
+    width:100%;max-width:520px;background:#fff;border-radius:14px;padding:18px;text-align:center;box-shadow:var(--shadow);
+  }
+  .modal-card h2{margin:10px 0;font-size:22px}
+  .modal-card p{color:#555;margin:8px 0}
+
+  /* 響應式 */
+  @media (max-width:980px){
+    .game-wrap{grid-template-columns:1fr; max-width:760px;}
+    .map{min-height:140px}
+  }
+  @media (max-width:420px){
+    .question{font-size:28px}
+    .choice{font-size:18px;padding:12px}
+  }
+</style>
+</head>
+<body>
+  <div class="game-wrap" role="application" aria-label="數學尋寶大冒險遊戲">
+    <aside class="sidebar" aria-hidden="false">
+      <div class="title" >
+        <div class="logo" aria-hidden="true">寶</div>
+        <div>
+          <h1>數學尋寶大冒險</h1>
+          <div class="subtitle">玩遊戲、練加減、找寶藏！適合 7–8 歲</div>
+        </div>
+      </div>
+
+      <div class="map" aria-hidden="true">
+        <div class="spot">每回合 1 分鐘 ● 每題答對 +10 分</div>
+        <div style="font-size:13px;color:#6b6b6b">達到 80 分即可挑戰下一回合（難度提升）</div>
+      </div>
+
+      <div class="info" aria-live="polite">
+        <div><span>回合：</span><strong id="roundLabel">1</strong></div>
+        <div><span>目標：</span><strong id="goalLabel">80 分</strong></div>
+        <div><span>題型：</span><strong id="typeLabel">加減混合</strong></div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="btn">開始遊戲</button>
+        <button id="nextBtn" class="btn secondary small" disabled>挑戰下一回合</button>
+        <button id="restartBtn" class="btn ghost small">重設回合</button>
+      </div>
+
+      <div style="font-size:13px;color:#6b6b6b;margin-top:8px">
+        操作：點按選項（或觸控）來作答。每回合 60 秒，限時內每題答對 +10 分。答錯會顯示「✖」，答對會顯示「Good」！
+      </div>
+    </aside>
+
+    <main class="play-area">
+      <div class="hud">
+        <div class="panel timer" aria-live="polite">
+          <div style="font-size:13px;color:#6b6b6b">剩餘時間</div>
+          <div id="time" class="time-value">01:00</div>
+          <div class="round">第 <span id="roundNumber">1</span> 回合</div>
+        </div>
+
+        <div class="panel" style="min-width:180px;max-width:300px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:13px;color:#6b6b6b">分數</div>
+              <div id="score" class="score">0</div>
+            </div>
+            <div class="treasure">
+              <div class="badge" id="gems">0</div>
+              <div style="font-size:13px;color:#6b6b6b">寶藏</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel question-area" aria-live="polite" aria-atomic="true">
+        <div id="question" class="question" aria-hidden="false">按「開始遊戲」開始</div>
+        <div class="choices" id="choices" role="list">
+          <!-- 選項會由 JS 產生 -->
+        </div>
+        <div id="feedback" class="feedback" aria-hidden="true"></div>
+      </section>
+
+      <div class="footer">
+        <div style="font-size:13px;color:#6b6b6b">難度：隨回合增加，數字範圍會變大</div>
+        <div>
+          <button id="skipBtn" class="btn small" disabled>跳過題目</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Result modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle">回合結束</h2>
+      <p id="modalMsg">你取得了 0 分</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+        <button id="modalRestart" class="btn">重玩本回合</button>
+        <button id="modalNext" class="btn secondary" disabled>挑戰下一回合</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // 遊戲設定
+  const ROUND_TIME = 60; // 每回合秒數
+  const POINT_PER_CORRECT = 10;
+  const TARGET_SCORE = 80; // 達到 80 分可下一回合
+  const MAX_ROUNDS = 10;
+
+  // 遊戲狀態
+  let timer = null;
+  let timeLeft = ROUND_TIME;
+  let score = 0;
+  let round = 1;
+  let playing = false;
+  let awaitingNextQuestion = false;
+
+  // DOM
+  const startBtn = document.getElementById('startBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const timeEl = document.getElementById('time');
+  const scoreEl = document.getElementById('score');
+  const questionEl = document.getElementById('question');
+  const choicesEl = document.getElementById('choices');
+  const feedbackEl = document.getElementById('feedback');
+  const roundLabel = document.getElementById('roundLabel');
+  const roundNumber = document.getElementById('roundNumber');
+  const modal = document.getElementById('modal');
+  const modalMsg = document.getElementById('modalMsg');
+  const modalRestart = document.getElementById('modalRestart');
+  const modalNext = document.getElementById('modalNext');
+  const gems = document.getElementById('gems');
+  const goalLabel = document.getElementById('goalLabel');
+
+  // 初始化 UI
+  function resetUI(){
+    score = 0;
+    timeLeft = ROUND_TIME;
+    updateTimeDisplay();
+    updateScore();
+    roundLabel.textContent = round;
+    roundNumber.textContent = round;
+    goalLabel.textContent = TARGET_SCORE + " 分";
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+    choicesEl.innerHTML = '';
+    questionEl.textContent = '按「開始遊戲」開始';
+    nextBtn.disabled = true;
+    modalNext.disabled = true;
+    gems.textContent = 0;
+  }
+
+  // 計時器
+  function startTimer(){
+    stopTimer();
+    timeLeft = ROUND_TIME;
+    updateTimeDisplay();
+    timer = setInterval(()=>{
+      timeLeft--;
+      updateTimeDisplay();
+      if(timeLeft <= 0){
+        endRound();
+      }
+    },1000);
+  }
+  function stopTimer(){
+    if(timer){clearInterval(timer);timer=null;}
+  }
+  function updateTimeDisplay(){
+    const mm = String(Math.floor(timeLeft/60)).padStart(2,'0');
+    const ss = String(timeLeft%60).padStart(2,'0');
+    timeEl.textContent = mm + ':' + ss;
+  }
+  function updateScore(){
+    scoreEl.textContent = score;
+    gems.textContent = Math.floor(score / 50); // 每50分獲一個寶石（只是裝飾）
+  }
+
+  // 產生題目：加減混合，難度依回合增加數字範圍
+  function generateQuestion(){
+    // 回合越高，數字範圍越大
+    const baseRange = Math.min(10 + (round - 1) * 6, 80); // 上限防止過大
+    const maxVal = baseRange;
+    const minVal = 0;
+
+    // 確保出現加或減的混合題
+    const isAdd = Math.random() < 0.6 || round < 3; // 初期偏加法
+    let a = getRandomInt(minVal, maxVal);
+    let b = getRandomInt(minVal, maxVal);
+
+    // 減法時，為避免出現負數可先決定兩者大小或允許負數提升難度（回合高時允許）
+    if(!isAdd){
+      if(round < 4){
+        // 早期避免負數
+        if(a < b) [a,b] = [b,a];
+      } else {
+        // 後期有較大機率出現負數（提升挑戰）
+        if(Math.random() < 0.4 && a < b) [a,b] = [b,a];
+        // 否則可能造成負數的結果
+      }
+    }
+
+    const op = isAdd ? '+' : '-';
+    const answer = isAdd ? (a + b) : (a - b);
+    return {a, b, op, answer};
+  }
+
+  // 隨機整數
+  function getRandomInt(min, max){
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  // 生成選項（包含一個正確答案與三個干擾項）
+  function makeChoices(correct){
+    const choices = new Set();
+    choices.add(correct);
+    const spread = Math.max(5, Math.abs(correct) * 0.25 + 3);
+    while(choices.size < 4){
+      // 產生附近的錯誤答案
+      let delta = Math.round((Math.random() - 0.5) * spread * 2);
+      if(Math.random() < 0.15) delta += (Math.random() < 0.5 ? -1 : 1) * getRandomInt(3,10); // 偶發較遠錯誤
+      let val = correct + delta;
+      // 避免重複與過於離譜
+      if(!choices.has(val)) choices.add(val);
+    }
+    // 亂序
+    return shuffle(Array.from(choices));
+  }
+
+  // Fisher-Yates shuffle
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random() * (i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  // 顯示題目
+  let currentAnswer = null;
+  function showNextQuestion(){
+    if(!playing) return;
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+    const q = generateQuestion();
+    currentAnswer = q.answer;
+    questionEl.textContent = `${q.a} ${q.op} ${q.b} = ?`;
+    // 產生選項並顯示
+    const opts = makeChoices(currentAnswer);
+    choicesEl.innerHTML = '';
+    opts.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className = 'choice';
+      btn.type = 'button';
+      btn.setAttribute('role','button');
+      btn.setAttribute('aria-label','選項 ' + opt);
+      btn.textContent = opt;
+      btn.addEventListener('click', ()=> handleChoice(btn, opt));
+      // 支援觸控大按鈕
+      btn.addEventListener('touchstart', ()=> {}, {passive:true});
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function handleChoice(btn, val){
+    if(!playing || awaitingNextQuestion) return;
+    awaitingNextQuestion = true;
+
+    // 判斷正誤
+    if(val === currentAnswer){
+      // 正確
+      btn.classList.add('correct');
+      feedbackEl.textContent = 'Good!';
+      feedbackEl.classList.add('good');
+      score += POINT_PER_CORRECT;
+      updateScore();
+
+      // 短暫停頓以示回饋，然後換題
+      setTimeout(()=>{
+        awaitingNextQuestion = false;
+        // 若剩餘時間仍有，繼續下一題
+        if(timeLeft > 0) showNextQuestion();
+      }, 700);
+    } else {
+      // 錯誤，標示按鈕與顯示 ✖
+      btn.classList.add('wrong');
+      feedbackEl.textContent = '✖';
+      feedbackEl.classList.add('bad');
+      // 不加分，且短暫停頓
+      setTimeout(()=>{
+        awaitingNextQuestion = false;
+        if(timeLeft > 0) showNextQuestion();
+      }, 700);
+    }
+    // 每次答題後若已經達到目標，啟用下一回合按鈕（但仍可繼續本回合直到時間結束）
+    if(score >= TARGET_SCORE){
+      nextBtn.disabled = false;
+      modalNext.disabled = false;
+    }
+  }
+
+  // 開始與結束回合
+  function startRound(){
+    if(playing) return;
+    playing = true;
+    resetRoundStateForStart();
+    startTimer();
+    showNextQuestion();
+    startBtn.disabled = true;
+    restartBtn.disabled = false;
+    skipBtn.disabled = false;
+  }
+
+  function resetRoundStateForStart(){
+    score = 0;
+    updateScore();
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+    nextBtn.disabled = true;
+    modalNext.disabled = true;
+  }
+
+  function endRound(){
+    stopTimer();
+    playing = false;
+    startBtn.disabled = false;
+    skipBtn.disabled = true;
+    // 顯示 modal 結果
+    showModal();
+  }
+
+  // 顯示回合結果 modal
+  function showModal(){
+    modal.classList.add('show');
+    const passed = score >= TARGET_SCORE;
+    modalMsg.textContent = `你得到 ${score} 分。` + (passed ? " 恭喜！可以挑戰下一回合。" : " 未達 80 分，再試一次吧！");
+    modalNext.disabled = !passed;
+    nextBtn.disabled = !passed;
+  }
+
+  function closeModal(){
+    modal.classList.remove('show');
+  }
+
+  // 下一回合
+  function nextRound(){
+    if(round >= MAX_ROUNDS) {
+      alert('已達最高回合。');
+      return;
+    }
+    round++;
+    roundLabel.textContent = round;
+    roundNumber.textContent = round;
+    // 難度漸進：延長數字範圍（已在 generateQuestion 中以 round 決定）
+    resetUIForNewRound();
+  }
+
+  function resetUIForNewRound(){
+    score = 0;
+    updateScore();
+    feedbackEl.textContent = '';
+    choicesEl.innerHTML = '';
+    questionEl.textContent = '按「開始遊戲」開始';
+    timeLeft = ROUND_TIME;
+    updateTimeDisplay();
+    closeModal();
+    nextBtn.disabled = true;
+    modalNext.disabled = true;
+    startBtn.disabled = false;
+    // 保持 restartBtn 與 skipBtn 初始狀態
+    skipBtn.disabled = true;
+  }
+
+  // 重設回合（重玩本回合）
+  function restartRound(){
+    // 仍在進行則重設計時與分數
+    stopTimer();
+    playing = false;
+    score = 0;
+    updateScore();
+    timeLeft = ROUND_TIME;
+    updateTimeDisplay();
+    questionEl.textContent = '按「開始遊戲」開始';
+    choicesEl.innerHTML = '';
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'feedback';
+    startBtn.disabled = false;
+    nextBtn.disabled = true;
+    modalNext.disabled = true;
+    closeModal();
+  }
+
+  // 跳過題目（保留時間與分數）
+  function skipQuestion(){
+    if(!playing || awaitingNextQuestion) return;
+    awaitingNextQuestion = true;
+    feedbackEl.textContent = '跳過';
+    feedbackEl.classList.remove('good','bad');
+    setTimeout(()=>{
+      awaitingNextQuestion = false;
+      if(timeLeft > 0) showNextQuestion();
+    },350);
+  }
+
+  // 事件綁定
+  startBtn.addEventListener('click', ()=>{
+    startRound();
+  });
+  restartBtn.addEventListener('click', ()=>{
+    if(confirm('確定要重設本回合嗎？')) restartRound();
+  });
+  nextBtn.addEventListener('click', ()=>{
+    if(score < TARGET_SCORE) {
+      alert('尚未達到 80 分，無法挑戰下一回合。');
+      return;
+    }
+    closeModal();
+    nextRound();
+  });
+  skipBtn.addEventListener('click', skipQuestion);
+
+  modalRestart.addEventListener('click', ()=>{
+    closeModal();
+    restartRound();
+  });
+  modalNext.addEventListener('click', ()=>{
+    if(score >= TARGET_SCORE){
+      closeModal();
+      nextRound();
+    }
+  });
+  // 關閉 modal 點擊遮罩外側
+  modal.addEventListener('click', (e)=>{
+    if(e.target === modal) closeModal();
+  });
+
+  // 鍵盤快捷（桌機使用）
+  window.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') {
+      if(!playing) startRound();
+    }
+    if(e.key === 'Escape'){
+      if(modal.classList.contains('show')) closeModal();
+    }
+  });
+
+  // 初始化
+  resetUI();
+
+  // 無音效需求：不載入任何音效
+  // 無需上傳或儲存遊戲進度（本地狀態），如需儲存可另外加 localStorage
+</script>
+</body>
+</html>
